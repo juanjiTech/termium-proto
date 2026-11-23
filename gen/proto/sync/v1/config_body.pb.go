@@ -76,6 +76,59 @@ func (HostProtocol) EnumDescriptor() ([]byte, []int) {
 	return file_sync_v1_config_body_proto_rawDescGZIP(), []int{0}
 }
 
+// ProxyMode 决定某个连接入口使用哪条跳板链。
+type ProxyMode int32
+
+const (
+	ProxyMode_PROXY_MODE_UNSPECIFIED ProxyMode = 0 // 视为 INHERIT（沿用 Host.proxy_host_ids）
+	ProxyMode_PROXY_MODE_INHERIT     ProxyMode = 1 // 沿用 Host 的默认跳板链
+	ProxyMode_PROXY_MODE_DIRECT      ProxyMode = 2 // 明确直连，即使 Host 配了默认跳板链
+	ProxyMode_PROXY_MODE_CUSTOM      ProxyMode = 3 // 使用本入口自己的 proxy_host_ids
+)
+
+// Enum value maps for ProxyMode.
+var (
+	ProxyMode_name = map[int32]string{
+		0: "PROXY_MODE_UNSPECIFIED",
+		1: "PROXY_MODE_INHERIT",
+		2: "PROXY_MODE_DIRECT",
+		3: "PROXY_MODE_CUSTOM",
+	}
+	ProxyMode_value = map[string]int32{
+		"PROXY_MODE_UNSPECIFIED": 0,
+		"PROXY_MODE_INHERIT":     1,
+		"PROXY_MODE_DIRECT":      2,
+		"PROXY_MODE_CUSTOM":      3,
+	}
+)
+
+func (x ProxyMode) Enum() *ProxyMode {
+	p := new(ProxyMode)
+	*p = x
+	return p
+}
+
+func (x ProxyMode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ProxyMode) Descriptor() protoreflect.EnumDescriptor {
+	return file_sync_v1_config_body_proto_enumTypes[1].Descriptor()
+}
+
+func (ProxyMode) Type() protoreflect.EnumType {
+	return &file_sync_v1_config_body_proto_enumTypes[1]
+}
+
+func (x ProxyMode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ProxyMode.Descriptor instead.
+func (ProxyMode) EnumDescriptor() ([]byte, []int) {
+	return file_sync_v1_config_body_proto_rawDescGZIP(), []int{1}
+}
+
 type SshKeyBody struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Label         string                 `protobuf:"bytes,1,opt,name=label,proto3" json:"label,omitempty"`
@@ -274,9 +327,13 @@ func (x *KnownHostBody) GetPublicKey() string {
 
 // HostAddress 是 Host 的一个连接入口；port 为 0 时按协议默认端口。
 type HostAddress struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Address       string                 `protobuf:"bytes,1,opt,name=address,proto3" json:"address,omitempty"`
-	Port          int64                  `protobuf:"varint,2,opt,name=port,proto3" json:"port,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Address string                 `protobuf:"bytes,1,opt,name=address,proto3" json:"address,omitempty"`
+	Port    int64                  `protobuf:"varint,2,opt,name=port,proto3" json:"port,omitempty"`
+	// 本入口的跳板链配置。proxy_mode 为 UNSPECIFIED 时按 INHERIT 处理，
+	// 保证旧版本写入的入口（无这两个字段）行为不变。
+	ProxyMode     ProxyMode `protobuf:"varint,3,opt,name=proxy_mode,json=proxyMode,proto3,enum=sync.v1.ProxyMode" json:"proxy_mode,omitempty"`
+	ProxyHostIds  []string  `protobuf:"bytes,4,rep,name=proxy_host_ids,json=proxyHostIds,proto3" json:"proxy_host_ids,omitempty"` // 仅 PROXY_MODE_CUSTOM 生效
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -323,6 +380,20 @@ func (x *HostAddress) GetPort() int64 {
 		return x.Port
 	}
 	return 0
+}
+
+func (x *HostAddress) GetProxyMode() ProxyMode {
+	if x != nil {
+		return x.ProxyMode
+	}
+	return ProxyMode_PROXY_MODE_UNSPECIFIED
+}
+
+func (x *HostAddress) GetProxyHostIds() []string {
+	if x != nil {
+		return x.ProxyHostIds
+	}
+	return nil
 }
 
 type HostBody struct {
@@ -889,10 +960,13 @@ const file_sync_v1_config_body_proto_rawDesc = "" +
 	"\rKnownHostBody\x12\x18\n" +
 	"\aaddress\x18\x01 \x01(\tR\aaddress\x12\x1d\n" +
 	"\n" +
-	"public_key\x18\x02 \x01(\tR\tpublicKey\";\n" +
+	"public_key\x18\x02 \x01(\tR\tpublicKey\"\x94\x01\n" +
 	"\vHostAddress\x12\x18\n" +
 	"\aaddress\x18\x01 \x01(\tR\aaddress\x12\x12\n" +
-	"\x04port\x18\x02 \x01(\x03R\x04port\"\x92\x04\n" +
+	"\x04port\x18\x02 \x01(\x03R\x04port\x121\n" +
+	"\n" +
+	"proxy_mode\x18\x03 \x01(\x0e2\x12.sync.v1.ProxyModeR\tproxyMode\x12$\n" +
+	"\x0eproxy_host_ids\x18\x04 \x03(\tR\fproxyHostIds\"\x92\x04\n" +
 	"\bHostBody\x12\x14\n" +
 	"\x05label\x18\x01 \x01(\tR\x05label\x12\x12\n" +
 	"\x04tags\x18\x02 \x03(\tR\x04tags\x12\x18\n" +
@@ -955,7 +1029,12 @@ const file_sync_v1_config_body_proto_rawDesc = "" +
 	"\x11HOST_PROTOCOL_SSH\x10\x01\x12\x18\n" +
 	"\x14HOST_PROTOCOL_TELNET\x10\x02\x12\x15\n" +
 	"\x11HOST_PROTOCOL_VNC\x10\x03\x12\x15\n" +
-	"\x11HOST_PROTOCOL_RDP\x10\x04B>Z<github.com/juanjiTech/termium-proto/gen/proto/sync/v1;syncV1b\x06proto3"
+	"\x11HOST_PROTOCOL_RDP\x10\x04*m\n" +
+	"\tProxyMode\x12\x1a\n" +
+	"\x16PROXY_MODE_UNSPECIFIED\x10\x00\x12\x16\n" +
+	"\x12PROXY_MODE_INHERIT\x10\x01\x12\x15\n" +
+	"\x11PROXY_MODE_DIRECT\x10\x02\x12\x15\n" +
+	"\x11PROXY_MODE_CUSTOM\x10\x03B>Z<github.com/juanjiTech/termium-proto/gen/proto/sync/v1;syncV1b\x06proto3"
 
 var (
 	file_sync_v1_config_body_proto_rawDescOnce sync.Once
@@ -969,35 +1048,37 @@ func file_sync_v1_config_body_proto_rawDescGZIP() []byte {
 	return file_sync_v1_config_body_proto_rawDescData
 }
 
-var file_sync_v1_config_body_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_sync_v1_config_body_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_sync_v1_config_body_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_sync_v1_config_body_proto_goTypes = []any{
 	(HostProtocol)(0),           // 0: sync.v1.HostProtocol
-	(*SshKeyBody)(nil),          // 1: sync.v1.SshKeyBody
-	(*IdentityBody)(nil),        // 2: sync.v1.IdentityBody
-	(*KnownHostBody)(nil),       // 3: sync.v1.KnownHostBody
-	(*HostAddress)(nil),         // 4: sync.v1.HostAddress
-	(*HostBody)(nil),            // 5: sync.v1.HostBody
-	(*PortForwardBody)(nil),     // 6: sync.v1.PortForwardBody
-	(*SnippetBody)(nil),         // 7: sync.v1.SnippetBody
-	(*ClusterBody)(nil),         // 8: sync.v1.ClusterBody
-	(*TeamAuditPolicyBody)(nil), // 9: sync.v1.TeamAuditPolicyBody
-	(*GroupBody)(nil),           // 10: sync.v1.GroupBody
-	(PortForwardType)(0),        // 11: sync.v1.PortForwardType
-	(*AuditPolicyOverride)(nil), // 12: sync.v1.AuditPolicyOverride
-	(*AuditPolicy)(nil),         // 13: sync.v1.AuditPolicy
+	(ProxyMode)(0),              // 1: sync.v1.ProxyMode
+	(*SshKeyBody)(nil),          // 2: sync.v1.SshKeyBody
+	(*IdentityBody)(nil),        // 3: sync.v1.IdentityBody
+	(*KnownHostBody)(nil),       // 4: sync.v1.KnownHostBody
+	(*HostAddress)(nil),         // 5: sync.v1.HostAddress
+	(*HostBody)(nil),            // 6: sync.v1.HostBody
+	(*PortForwardBody)(nil),     // 7: sync.v1.PortForwardBody
+	(*SnippetBody)(nil),         // 8: sync.v1.SnippetBody
+	(*ClusterBody)(nil),         // 9: sync.v1.ClusterBody
+	(*TeamAuditPolicyBody)(nil), // 10: sync.v1.TeamAuditPolicyBody
+	(*GroupBody)(nil),           // 11: sync.v1.GroupBody
+	(PortForwardType)(0),        // 12: sync.v1.PortForwardType
+	(*AuditPolicyOverride)(nil), // 13: sync.v1.AuditPolicyOverride
+	(*AuditPolicy)(nil),         // 14: sync.v1.AuditPolicy
 }
 var file_sync_v1_config_body_proto_depIdxs = []int32{
-	0,  // 0: sync.v1.HostBody.protocol:type_name -> sync.v1.HostProtocol
-	4,  // 1: sync.v1.HostBody.addrs:type_name -> sync.v1.HostAddress
-	11, // 2: sync.v1.PortForwardBody.type:type_name -> sync.v1.PortForwardType
-	12, // 3: sync.v1.ClusterBody.auditPolicyOverride:type_name -> sync.v1.AuditPolicyOverride
-	13, // 4: sync.v1.TeamAuditPolicyBody.policy:type_name -> sync.v1.AuditPolicy
-	5,  // [5:5] is the sub-list for method output_type
-	5,  // [5:5] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	1,  // 0: sync.v1.HostAddress.proxy_mode:type_name -> sync.v1.ProxyMode
+	0,  // 1: sync.v1.HostBody.protocol:type_name -> sync.v1.HostProtocol
+	5,  // 2: sync.v1.HostBody.addrs:type_name -> sync.v1.HostAddress
+	12, // 3: sync.v1.PortForwardBody.type:type_name -> sync.v1.PortForwardType
+	13, // 4: sync.v1.ClusterBody.auditPolicyOverride:type_name -> sync.v1.AuditPolicyOverride
+	14, // 5: sync.v1.TeamAuditPolicyBody.policy:type_name -> sync.v1.AuditPolicy
+	6,  // [6:6] is the sub-list for method output_type
+	6,  // [6:6] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_sync_v1_config_body_proto_init() }
@@ -1012,7 +1093,7 @@ func file_sync_v1_config_body_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sync_v1_config_body_proto_rawDesc), len(file_sync_v1_config_body_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   0,

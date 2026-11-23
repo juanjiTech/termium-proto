@@ -36,10 +36,22 @@ message KnownHostBody {
   string public_key = 2;
 }
 
+// ProxyMode 决定某个连接入口使用哪条跳板链。
+enum ProxyMode {
+  PROXY_MODE_UNSPECIFIED = 0; // 视为 INHERIT（沿用 Host.proxy_host_ids）
+  PROXY_MODE_INHERIT = 1; // 沿用 Host 的默认跳板链
+  PROXY_MODE_DIRECT = 2; // 明确直连，即使 Host 配了默认跳板链
+  PROXY_MODE_CUSTOM = 3; // 使用本入口自己的 proxy_host_ids
+}
+
 // HostAddress 是 Host 的一个连接入口；port 为 0 时按协议默认端口。
 message HostAddress {
   string address = 1;
   int64 port = 2;
+  // 本入口的跳板链配置。proxy_mode 为 UNSPECIFIED 时按 INHERIT 处理，
+  // 保证旧版本写入的入口（无这两个字段）行为不变。
+  ProxyMode proxy_mode = 3;
+  repeated string proxy_host_ids = 4; // 仅 PROXY_MODE_CUSTOM 生效
 }
 
 message HostBody {

@@ -15,6 +15,13 @@ export enum HostProtocol {
   HOST_PROTOCOL_RDP = "HOST_PROTOCOL_RDP",
 }
 
+export enum ProxyMode {
+  PROXY_MODE_UNSPECIFIED = "PROXY_MODE_UNSPECIFIED",
+  PROXY_MODE_INHERIT = "PROXY_MODE_INHERIT",
+  PROXY_MODE_DIRECT = "PROXY_MODE_DIRECT",
+  PROXY_MODE_CUSTOM = "PROXY_MODE_CUSTOM",
+}
+
 export type SshKeyBody = {
   label?: string
   privateKey?: string
@@ -38,6 +45,8 @@ export type KnownHostBody = {
 export type HostAddress = {
   address?: string
   port?: string
+  proxyMode?: ProxyMode
+  proxyHostIds?: string[]
 }
 
 export type HostBody = {
