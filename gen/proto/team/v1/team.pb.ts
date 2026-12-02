@@ -25,6 +25,7 @@ export type InviteInfo = {
   teamId?: string
   uid?: string
   username?: string
+  teamName?: string
 }
 
 export type TeamMember = {

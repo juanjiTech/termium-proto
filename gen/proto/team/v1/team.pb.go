@@ -139,6 +139,7 @@ type InviteInfo struct {
 	TeamId        string                 `protobuf:"bytes,5,opt,name=teamId,proto3" json:"teamId,omitempty"`
 	Uid           string                 `protobuf:"bytes,6,opt,name=uid,proto3" json:"uid,omitempty"`
 	Username      string                 `protobuf:"bytes,7,opt,name=username,proto3" json:"username,omitempty"`
+	TeamName      string                 `protobuf:"bytes,8,opt,name=teamName,proto3" json:"teamName,omitempty"` // 团队名称。被邀请人还不是成员，不能靠本地团队列表展示
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -218,6 +219,13 @@ func (x *InviteInfo) GetUid() string {
 func (x *InviteInfo) GetUsername() string {
 	if x != nil {
 		return x.Username
+	}
+	return ""
+}
+
+func (x *InviteInfo) GetTeamName() string {
+	if x != nil {
+		return x.TeamName
 	}
 	return ""
 }
@@ -320,7 +328,7 @@ const file_team_v1_team_proto_rawDesc = "" +
 	"\vdescription\x18\x06 \x01(\tR\vdescription\x12\x16\n" +
 	"\x06avatar\x18\a \x01(\tR\x06avatar\x12\x10\n" +
 	"\x03uid\x18\b \x01(\tR\x03uid\x12\x1c\n" +
-	"\tpublicKey\x18\t \x01(\tR\tpublicKey\"\x90\x02\n" +
+	"\tpublicKey\x18\t \x01(\tR\tpublicKey\"\xac\x02\n" +
 	"\n" +
 	"InviteInfo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x128\n" +
@@ -329,7 +337,8 @@ const file_team_v1_team_proto_rawDesc = "" +
 	"\tdeletedAt\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAt\x12\x16\n" +
 	"\x06teamId\x18\x05 \x01(\tR\x06teamId\x12\x10\n" +
 	"\x03uid\x18\x06 \x01(\tR\x03uid\x12\x1a\n" +
-	"\busername\x18\a \x01(\tR\busername\"\xd6\x01\n" +
+	"\busername\x18\a \x01(\tR\busername\x12\x1a\n" +
+	"\bteamName\x18\b \x01(\tR\bteamName\"\xd6\x01\n" +
 	"\n" +
 	"TeamMember\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x128\n" +

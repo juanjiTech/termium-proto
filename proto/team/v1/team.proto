@@ -25,6 +25,7 @@ message InviteInfo {
   string teamId = 5;
   string uid = 6;
   string username = 7;
+  string teamName = 8; // 团队名称。被邀请人还不是成员，不能靠本地团队列表展示
 }
 
 message TeamMember {

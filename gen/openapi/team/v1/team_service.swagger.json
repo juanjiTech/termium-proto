@@ -459,6 +459,10 @@
         },
         "username": {
           "type": "string"
+        },
+        "teamName": {
+          "type": "string",
+          "title": "团队名称。被邀请人还不是成员，不能靠本地团队列表展示"
         }
       }
     },
